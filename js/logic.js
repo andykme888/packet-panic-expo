@@ -27,7 +27,11 @@
     /** Every 8 combo raises the multiplier, capped at x5. */
     comboPerMultiplier: 8,
     maxMultiplier: 5,
-    leaderboardLimit: 10
+    leaderboardLimit: 10,
+    /** Ctrl+C screen-clear ultimate: one charge per round. */
+    ultimatesPerRound: 1,
+    /** Arcade leaderboard names are 3-letter initials. */
+    initialsLength: 3
   };
 
   /** Fresh state for a new round. */
@@ -42,7 +46,9 @@
       caught: 0,      // packets + gold + coffee caught
       missed: 0,      // packets + gold that hit the floor
       bugsHit: 0,     // bugs caught (each costs a life)
-      bugsDodged: 0   // bugs that hit the floor (good!)
+      bugsDodged: 0,  // bugs that hit the floor (good!)
+      ultimateLeft: CONFIG.ultimatesPerRound,
+      bugsCleared: 0  // bugs wiped by the Ctrl+C ultimate
     };
   }
 
@@ -124,6 +130,83 @@
     return { type: type, comboBroken: false };
   }
 
+  /**
+   * Fire the Ctrl+C ultimate: wipe every bug on screen and vacuum in
+   * every visible good item for full score (combo keeps building).
+   * `types` is the list of item types currently on screen. One charge
+   * per round; returns { ok: false } when the charge is already spent.
+   */
+  function applyUltimate(state, types) {
+    if (state.ultimateLeft <= 0) {
+      return { ok: false, points: 0, caughtCount: 0, bugsCleared: 0, events: [] };
+    }
+    state.ultimateLeft -= 1;
+    var events = [];
+    var points = 0;
+    var caughtCount = 0;
+    var cleared = 0;
+    (types || []).forEach(function (type) {
+      if (type === 'bug') {
+        cleared += 1;
+        state.bugsCleared += 1;
+        events.push({ type: type, points: 0, cleared: true });
+      } else {
+        var ev = applyCatch(state, type);
+        points += ev.points;
+        caughtCount += 1;
+        events.push(ev);
+      }
+    });
+    return {
+      ok: true,
+      points: points,
+      caughtCount: caughtCount,
+      bugsCleared: cleared,
+      events: events
+    };
+  }
+
+  /** Humorous developer rank shown on the results screen. */
+  function rankForScore(score) {
+    if (score > 1500) {
+      return {
+        title: 'Chief Architect',
+        subtitle: 'Hair still intact. Suspiciously calm in production.'
+      };
+    }
+    if (score >= 500) {
+      return {
+        title: 'Senior SRE',
+        subtitle: 'Pager survived. Coffee reserves: critical but holding.'
+      };
+    }
+    return {
+      title: 'Junior Debugger',
+      subtitle: 'It works on your machine. The booth disagrees.'
+    };
+  }
+
+  /**
+   * Arcade-style leaderboard initials: uppercase letters/digits only,
+   * max 3 characters. Anything unusable becomes 'AAA'.
+   */
+  function normalizeInitials(name) {
+    var clean = String(name == null ? '' : name)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, CONFIG.initialsLength);
+    return clean || 'AAA';
+  }
+
+  /** Hidden booth-admin combo: J + B + X held together clears the board. */
+  function isBoardClearCombo(codes) {
+    if (!codes) return false;
+    var has = function (code) {
+      return typeof codes.has === 'function' ? codes.has(code) : codes.indexOf(code) !== -1;
+    };
+    return has('KeyJ') && has('KeyB') && has('KeyX');
+  }
+
   /** Advance the round clock by dt seconds. */
   function tick(state, dt) {
     state.elapsed += dt;
@@ -178,6 +261,10 @@
     fallSpeed: fallSpeed,
     applyCatch: applyCatch,
     applyMiss: applyMiss,
+    applyUltimate: applyUltimate,
+    rankForScore: rankForScore,
+    normalizeInitials: normalizeInitials,
+    isBoardClearCombo: isBoardClearCombo,
     tick: tick,
     isGameOver: isGameOver,
     accuracy: accuracy,
