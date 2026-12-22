@@ -7,9 +7,11 @@ verified before it shipped.*
 ## The one-sentence version
 
 A human designed the booth experience and owned every gameplay decision; AI
-(JetBrains AI Assistant inside PyCharm Professional, plus an AI pair-programming agent)
+(an AI pair-programming agent, with a second AI model reviewing the design)
 accelerated implementation, test writing and tuning — and nothing AI produced
-was trusted until a unit test or a screenshot proved it.
+was trusted until a unit test or a screenshot proved it. The finished project
+was opened and verified in PyCharm Professional (JetBrains); see
+`screenshots/06-pycharm.jpg`.
 
 ## Workflow, step by step
 
@@ -31,14 +33,15 @@ Node; the human approved it because it also makes the difficulty curve
 safe to tune. The UMD wrapper (same file in browser and Node) came from
 that discussion.
 
-### 3. Implementation — AI-written, IDE-inspected
+### 3. Implementation — AI-written, screenshot-verified
 The Canvas renderer, particle system, synthesized Web Audio sounds and
-input handling were drafted with AI assistance inside **JetBrains
-PyCharm Professional**, whose inspections flagged unused variables and missing
-`'use strict'` issues in real time. JetBrains AI Assistant completions
-were most useful for repetitive drawing code (bug legs, server-rack
-lights) and least useful for game feel — catch-box size, catcher speed
-and shake magnitude were all tuned by hand after playtesting.
+input handling were drafted by the AI pair-programming agent. AI was most
+useful for repetitive drawing code (bug legs, server-rack lights) and least
+useful for game feel — catch-box size, catcher speed and shake magnitude
+were all tuned after playtesting against screenshots. The finished project
+was then opened in **PyCharm Professional (JetBrains)**, where the committed
+`.idea/` configuration loads it as a ready-to-run web project with the
+`Logic tests (Node)` run configuration visible (`screenshots/06-pycharm.jpg`).
 
 ### 4. Tests — AI-drafted, human-audited
 AI drafted the `node:test` suite from the logic module's API. Every test

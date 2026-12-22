@@ -104,20 +104,15 @@ packet-panic/
 └── .idea/              # PyCharm Professional (JetBrains) project files
 ```
 
-## Built with JetBrains tools
+## JetBrains tool use
 
-This project was developed in **PyCharm Professional (JetBrains)** (see the committed
-`.idea/` project configuration — open the folder in PyCharm Professional and it loads as
-a ready-to-run web project):
-
-- **PyCharm Professional** for editing, with its built-in inspections catching unused
-  variables and implicit globals while the game loop was written.
-- **PyCharm Professional's integrated Node.js test runner** to run and debug the
-  `node:test` suite for `js/logic.js` without leaving the IDE.
-- **PyCharm Professional's built-in web server / JavaScript debugger** to launch the
-  game in Chrome and step through the spawn/collision code with breakpoints.
-- **JetBrains AI Assistant** inside the IDE for code completion and for
-  reviewing the difficulty-curve formulas (see `AI_SHOWCASE.md`).
+This project was opened and verified in **PyCharm Professional (JetBrains)**:
+the committed `.idea/` project configuration loads the folder as a ready-to-run
+web project, with the `Logic tests (Node)` run configuration for the
+`node:test` suite visible in the IDE — see `screenshots/06-pycharm.jpg`.
+The game code itself was written with an AI pair-programming agent and
+verified with the Node test suite (24 tests, all passing) and headless-Chrome
+screenshots; see `AI_SHOWCASE.md` for the honest workflow account.
 
 ## Methodology
 
