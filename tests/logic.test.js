@@ -144,6 +144,62 @@ test('accuracy is caught / (caught + missed)', () => {
   assert.equal(L.accuracy(s), 90);
 });
 
+test('Ctrl+C ultimate clears bugs and vacuums good items, once per round', () => {
+  const s = L.createState();
+  assert.equal(s.ultimateLeft, 1);
+  const res = L.applyUltimate(s, ['packet', 'bug', 'gold', 'bug', 'coffee']);
+  assert.equal(res.ok, true);
+  assert.equal(res.bugsCleared, 2);
+  assert.equal(res.caughtCount, 3);
+  // packet 10 (x1) + gold 50 (x1, combo 1) + coffee 0; combo kept building.
+  assert.equal(res.points, 60);
+  assert.equal(s.score, 60);
+  assert.equal(s.combo, 3);
+  assert.equal(s.lives, 3, 'cleared bugs cost no lives');
+  assert.equal(s.bugsCleared, 2);
+  assert.equal(s.ultimateLeft, 0);
+
+  const again = L.applyUltimate(s, ['packet', 'bug']);
+  assert.equal(again.ok, false);
+  assert.equal(s.score, 60, 'spent ultimate changes nothing');
+  assert.equal(s.combo, 3);
+});
+
+test('ultimate respects the combo multiplier and coffee cap', () => {
+  const s = L.createState();
+  s.combo = 8; // x2
+  s.timeLeft = 74;
+  const res = L.applyUltimate(s, ['packet', 'coffee']);
+  assert.equal(res.points, 20);
+  assert.equal(s.timeLeft, 75, 'coffee from ultimate still capped');
+});
+
+test('rank titles follow the 500 / 1500 score bands', () => {
+  assert.equal(L.rankForScore(0).title, 'Junior Debugger');
+  assert.equal(L.rankForScore(499).title, 'Junior Debugger');
+  assert.equal(L.rankForScore(500).title, 'Senior SRE');
+  assert.equal(L.rankForScore(1500).title, 'Senior SRE');
+  assert.equal(L.rankForScore(1501).title, 'Chief Architect');
+  assert.ok(L.rankForScore(2000).subtitle.length > 0);
+});
+
+test('leaderboard initials are 3 uppercase arcade characters', () => {
+  assert.equal(L.normalizeInitials('alex'), 'ALE');
+  assert.equal(L.normalizeInitials('a b!'), 'AB');
+  assert.equal(L.normalizeInitials('x9z-42'), 'X9Z');
+  assert.equal(L.normalizeInitials(''), 'AAA');
+  assert.equal(L.normalizeInitials(null), 'AAA');
+  assert.equal(L.normalizeInitials('!!!'), 'AAA');
+});
+
+test('board-clear combo needs J, B and X together', () => {
+  assert.equal(L.isBoardClearCombo(['KeyJ', 'KeyB', 'KeyX']), true);
+  assert.equal(L.isBoardClearCombo(new Set(['KeyX', 'KeyJ', 'KeyB', 'KeyA'])), true);
+  assert.equal(L.isBoardClearCombo(['KeyJ', 'KeyB']), false);
+  assert.equal(L.isBoardClearCombo([]), false);
+  assert.equal(L.isBoardClearCombo(null), false);
+});
+
 test('a full simulated round stays consistent', () => {
   const s = L.createState();
   // 75 seconds of play in 0.5s steps, catching a packet every step.
