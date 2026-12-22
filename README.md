@@ -79,11 +79,12 @@ unit-tested under Node with the built-in test runner — zero dependencies:
 
 ```bash
 node --test "tests/*.test.js"
-# 22 tests: scoring, combo multiplier, bug/coffee effects, Ctrl+C
+# 24 tests: scoring, combo multiplier, bug/coffee effects, Ctrl+C
 # ultimate, rank titles, arcade initials, board-clear combo + two-step
 # confirm guard, timer (incl. no coffee revive on the expiry frame),
-# difficulty ramp, item weights, AABB collision, leaderboard,
-# data-only accuracy, safe storage with blocked/throwing storage
+# difficulty ramp, item weights, AABB collision, leaderboard (incl.
+# sanitizing malformed stored rows), data-only accuracy, safe storage
+# with blocked/throwing storage
 ```
 
 ## Project structure

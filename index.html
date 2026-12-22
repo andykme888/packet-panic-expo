@@ -49,13 +49,14 @@
       <!-- Booth-admin leaderboard wipe: shown only after J+B+X, needs a
            second confirmation so visitors cannot clear the board. -->
       <div id="admin-confirm" class="admin-confirm hidden" role="alertdialog"
-           aria-labelledby="admin-confirm-text">
+           aria-modal="true" aria-labelledby="admin-confirm-text"
+           aria-describedby="admin-confirm-hint">
         <p id="admin-confirm-text">Clear the booth leaderboard?</p>
         <div class="admin-confirm-actions">
           <button id="btn-admin-clear" class="btn-primary" type="button">Clear board</button>
           <button id="btn-admin-cancel" class="btn-ghost" type="button">Cancel</button>
         </div>
-        <p class="admin-confirm-hint">Or press J+B+X again · auto-cancels in 5s</p>
+        <p id="admin-confirm-hint" class="admin-confirm-hint">Or press J+B+X again · Esc cancels · auto-cancels in 5s</p>
       </div>
 
       <!-- Menu -->
