@@ -234,7 +234,12 @@ footer { color: var(--muted); text-align: center; font-size: 13px; padding: 12px
   .hud-box { min-width: 70px; padding: 5px 10px; }
   .hud-value { font-size: 20px; }
   #btn-mute, #btn-pause { width: 42px; font-size: 16px; }
-  .panel { gap: 10px; padding: 16px; }
+  /* Portrait phones: the canvas (and so the panel) is short, so menu /
+     results content is taller than the panel. Centred flex content would
+     overflow above the scroll area and the title could never be scrolled
+     into view — top-align instead and scroll down from the title. */
+  .panel { gap: 10px; padding: 16px; justify-content: flex-start; }
+  .panel > * { flex-shrink: 0; }
 }
 
 /* ---------- Ctrl+C ultimate button ---------- */
