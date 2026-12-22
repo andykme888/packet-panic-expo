@@ -136,12 +136,22 @@ test('leaderboard inserts in score order and trims to the limit', () => {
   assert.equal(board[0].score, 300);
 });
 
-test('accuracy is caught / (caught + missed)', () => {
+test('accuracy counts data packets + gold only, never coffee', () => {
   const s = L.createState();
   assert.equal(L.accuracy(s), 0);
-  s.caught = 9;
-  s.missed = 1;
+  for (let i = 0; i < 9; i++) L.applyCatch(s, 'packet');
+  L.applyMiss(s, 'packet');
   assert.equal(L.accuracy(s), 90);
+  // Coffee is a time bonus: catching or dropping it must not move accuracy.
+  L.applyCatch(s, 'coffee');
+  L.applyCatch(s, 'coffee');
+  L.applyMiss(s, 'coffee');
+  assert.equal(s.caught, 11, 'results-screen catch total still includes coffee');
+  assert.equal(s.dataCaught, 9);
+  assert.equal(s.missed, 1);
+  assert.equal(L.accuracy(s), 90);
+  L.applyCatch(s, 'gold');
+  assert.equal(L.accuracy(s), 91); // 10 / 11
 });
 
 test('Ctrl+C ultimate clears bugs and vacuums good items, once per round', () => {
@@ -210,4 +220,75 @@ test('a full simulated round stays consistent', () => {
   assert.equal(s.timeLeft, 0);
   assert.ok(s.score > 150 * 10, 'combo multiplier should boost the score');
   assert.equal(s.bestCombo, s.caught);
+});
+
+test('coffee on the expiry frame cannot revive a finished round', () => {
+  const s = L.createState();
+  s.timeLeft = 0.1;
+  assert.equal(L.tick(s, 0.2), true, 'tick reports expiry');
+  assert.equal(s.timeLeft, 0);
+  const ev = L.applyCatch(s, 'coffee');
+  assert.equal(ev.ignored, true);
+  assert.equal(s.timeLeft, 0, 'no +3s after the clock hit zero');
+  assert.equal(s.score, 0);
+  assert.equal(s.combo, 0);
+  assert.equal(s.caught, 0);
+  assert.equal(L.isGameOver(s), true);
+  // The ultimate is likewise dead once time is up, and stays unspent.
+  assert.equal(L.applyUltimate(s, ['coffee', 'packet']).ok, false);
+  assert.equal(s.ultimateLeft, 1);
+  // A tick that does not expire reports false and play continues.
+  const s2 = L.createState();
+  assert.equal(L.tick(s2, 10), false);
+  assert.equal(L.applyCatch(s2, 'coffee').timeBonus, 3);
+});
+
+test('safe storage swallows blocked/throwing storage', () => {
+  const throwing = {
+    getItem() { throw new Error('blocked'); },
+    setItem() { throw new Error('quota'); },
+    removeItem() { throw new Error('blocked'); }
+  };
+  const safe = L.createSafeStorage(throwing);
+  assert.equal(safe.get('k'), null);
+  assert.equal(safe.set('k', 'v'), false);
+  assert.equal(safe.remove('k'), false);
+  // Even resolving window.localStorage itself may throw.
+  const safeGetter = L.createSafeStorage(() => { throw new Error('denied'); });
+  assert.equal(safeGetter.get('k'), null);
+  assert.equal(safeGetter.set('k', 'v'), false);
+  assert.equal(safeGetter.remove('k'), false);
+  assert.equal(L.createSafeStorage(null).get('k'), null);
+  // Healthy storage passes through untouched.
+  const mem = new Map();
+  const ok = L.createSafeStorage({
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k)
+  });
+  assert.equal(ok.set('a', '1'), true);
+  assert.equal(ok.get('a'), '1');
+  assert.equal(ok.remove('a'), true);
+  assert.equal(ok.get('a'), null);
+});
+
+test('board-clear guard needs a released second press within 5s', () => {
+  const g = L.createBoardClearGuard(5000);
+  assert.equal(g.press(0), 'armed');
+  assert.equal(g.isArmed(100), true);
+  // Holding the combo (key auto-repeat) never confirms.
+  assert.equal(g.press(500), 'pending');
+  assert.equal(g.press(1000), 'pending');
+  g.release();
+  assert.equal(g.press(1500), 'clear');
+  assert.equal(g.isArmed(1600), false);
+  // An armed wipe expires: a late press only re-arms.
+  assert.equal(g.press(10000), 'armed');
+  g.release();
+  assert.equal(g.press(16001), 'armed', 'expired arm does not clear');
+  assert.equal(g.isArmed(16002), true);
+  // Cancel disarms immediately.
+  g.cancel();
+  assert.equal(g.isArmed(16003), false);
+  assert.equal(g.press(17000), 'armed');
 });
