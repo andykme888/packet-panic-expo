@@ -1,0 +1,14 @@
+{
+  "name": "packet-panic",
+  "version": "1.0.0",
+  "description": "Packet Panic! — a 75-second expo-booth arcade game. Catch the data, dodge the bugs.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

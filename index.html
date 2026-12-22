@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Packet Panic! — Expo Edition</title>
+  <meta name="description" content="A 75-second expo-booth arcade game: catch the data packets, dodge the bugs, chase the combo.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='25' width='80' height='55' rx='12' fill='%2322c55e'/%3E%3Ctext x='50' y='68' font-size='38' text-anchor='middle' fill='%230b1220' font-family='monospace' font-weight='bold'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <main id="stage">
+    <header id="hud" aria-live="polite">
+      <div class="hud-box">
+        <span class="hud-label">Score</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">Combo</span>
+        <span id="hud-combo" class="hud-value">x1</span>
+      </div>
+      <div class="hud-box hud-time">
+        <span class="hud-label">Time</span>
+        <span id="hud-time" class="hud-value">75</span>
+        <div id="time-bar"><div id="time-bar-fill"></div></div>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">Lives</span>
+        <span id="hud-lives" class="hud-value">♥♥♥</span>
+      </div>
+      <button id="btn-mute" type="button" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button id="btn-pause" type="button" title="Pause (P)" aria-label="Pause">⏸</button>
+    </header>
+
+    <div id="canvas-wrap">
+      <canvas id="game" width="960" height="640"></canvas>
+
+      <!-- Menu -->
+      <section id="panel-menu" class="panel">
+        <h1>Packet <span>Panic!</span></h1>
+        <p class="tagline">The expo network is melting down.<br>Catch the data. Dodge the bugs. 75 seconds. Go!</p>
+        <ul class="legend">
+          <li><span class="chip chip-packet">&lt;/&gt;</span> Data packet <b>+10</b></li>
+          <li><span class="chip chip-gold">★</span> Golden packet <b>+50</b></li>
+          <li><span class="chip chip-coffee">☕</span> Coffee <b>+3s</b></li>
+          <li><span class="chip chip-bug">✕</span> Bug <b>−1 life</b></li>
+        </ul>
+        <p class="controls">Move: <b>← →</b> / <b>A D</b> / mouse / touch drag &nbsp;·&nbsp; Pause: <b>P</b></p>
+        <button id="btn-start" class="btn-primary" type="button">▶ Start round</button>
+        <div class="leaderboard">
+          <h2>🏆 Booth leaderboard</h2>
+          <ol id="board-menu"></ol>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="panel-pause" class="panel hidden">
+        <h1>Paused</h1>
+        <p class="tagline">Grab a coffee. The packets will wait.</p>
+        <button id="btn-resume" class="btn-primary" type="button">▶ Resume</button>
+        <button id="btn-quit" class="btn-ghost" type="button">Quit to menu</button>
+      </section>
+
+      <!-- Game over -->
+      <section id="panel-over" class="panel hidden">
+        <h1 id="over-title">Time's up!</h1>
+        <div class="stats">
+          <div><span id="stat-score">0</span><label>Score</label></div>
+          <div><span id="stat-combo">0</span><label>Best combo</label></div>
+          <div><span id="stat-caught">0</span><label>Caught</label></div>
+          <div><span id="stat-accuracy">0%</span><label>Accuracy</label></div>
+        </div>
+        <form id="save-form">
+          <label for="player-name">Your name for the leaderboard</label>
+          <div class="save-row">
+            <input id="player-name" type="text" maxlength="14" placeholder="e.g. Alex" autocomplete="off">
+            <button id="btn-save" class="btn-primary" type="submit">Save score</button>
+          </div>
+          <p id="save-note" class="save-note"></p>
+        </form>
+        <div class="leaderboard">
+          <h2>🏆 Booth leaderboard</h2>
+          <ol id="board-over"></ol>
+        </div>
+        <div class="over-actions">
+          <button id="btn-restart" class="btn-primary" type="button">↻ Play again</button>
+          <button id="btn-menu" class="btn-ghost" type="button">Menu</button>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Packet Panic! — an original expo mini game. Built with JetBrains WebStorm.
+      Catch data, dodge bugs, beat the booth record.
+    </footer>
+  </main>
+
+  <script src="js/logic.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

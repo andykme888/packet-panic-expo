@@ -1,0 +1,82 @@
+# AI Showcase — How Packet Panic! was built with AI in the loop
+
+*For the Cloud9 × JetBrains Hackathon "Best AI Use" bonus: an honest account
+of where AI actually helped, where it didn't, and how every AI suggestion was
+verified before it shipped.*
+
+## The one-sentence version
+
+A human designed the booth experience and owned every gameplay decision; AI
+(JetBrains AI Assistant inside WebStorm, plus an AI pair-programming agent)
+accelerated implementation, test writing and tuning — and nothing AI produced
+was trusted until a unit test or a screenshot proved it.
+
+## Workflow, step by step
+
+### 1. Concept selection — human-led, AI as a sounding board
+The constraint set came first: 60–90 second rounds, rules readable in
+3 seconds, keyboard + touch, zero install, original IP. Several concepts
+were sketched (rhythm tapper, bug-squash grid, falling-object catcher).
+The falling-packet catcher won because it needs exactly one input axis —
+anyone in a queue can play it without instructions. AI helped enumerate
+failure modes for each concept (e.g. "a grid game needs precise tapping,
+bad for a standing crowd"), but the final pick and the theme — catching
+data packets, dodging bugs, coffee as a time bonus — were human calls.
+
+### 2. Architecture — AI-proposed, human-approved
+The key structural decision was splitting the game into a **pure logic
+module** (`js/logic.js`, no DOM) and a **renderer** (`js/game.js`). AI
+proposed this split specifically so the rules could be unit-tested under
+Node; the human approved it because it also makes the difficulty curve
+safe to tune. The UMD wrapper (same file in browser and Node) came from
+that discussion.
+
+### 3. Implementation — AI-written, IDE-inspected
+The Canvas renderer, particle system, synthesized Web Audio sounds and
+input handling were drafted with AI assistance inside **JetBrains
+WebStorm**, whose inspections flagged unused variables and missing
+`'use strict'` issues in real time. JetBrains AI Assistant completions
+were most useful for repetitive drawing code (bug legs, server-rack
+lights) and least useful for game feel — catch-box size, catcher speed
+and shake magnitude were all tuned by hand after playtesting.
+
+### 4. Tests — AI-drafted, human-audited
+AI drafted the `node:test` suite from the logic module's API. Every test
+was then read line by line: two assertions initially encoded the *wrong*
+expected behavior (combo multiplier applied after increment; coffee
+bonus uncapped). Fixing the tests forced the rules to be stated
+precisely — the test suite became the spec. Final: **14 tests, all
+passing**, covering scoring, combo, lives, timer, difficulty ramp,
+collision, leaderboard ordering and a full simulated round.
+
+### 5. Difficulty tuning — formula first, vibes second
+Spawn interval (780ms → 320ms) and fall speed (~175 → ~430 px/s) are
+closed-form functions of elapsed time, unit-tested for monotonicity and
+caps. AI suggested the initial slopes; playtesting showed the last
+15 seconds were unfair with 20% bugs, so bug weight and the speed cap
+were adjusted by hand. The formulas in `logic.js` are the single source
+of truth — no magic numbers hide in the renderer.
+
+### 6. Verification — screenshots, not trust
+A deterministic demo mode (`?demo=1&seed=42`) was added so the game can
+play itself identically every run. That made automated screenshot
+capture with headless Chrome possible: menu and mid-game frames in
+`screenshots/` are real captures of the shipped code, used to check
+layout, HUD readability and item visibility at booth distance.
+
+## What AI was *not* used for
+
+- **No generated art assets.** Every sprite is hand-coded Canvas paths;
+  every sound is a synthesized oscillator. This keeps the game 100%
+  original-IP and a few dozen kilobytes.
+- **No gameplay decisions by fiat.** Round length, item weights, combo
+  thresholds and the leaderboard format were human decisions, informed
+  but not made by AI.
+- **No unverified code.** If it wasn't covered by a test or visible in a
+  screenshot, it didn't ship.
+
+## Time saved (honest estimate)
+
+Boilerplate, drawing code and the first test draft: roughly half a day
+saved. Concept, tuning and verification took just as long as they would
+have without AI — which is exactly where a human should spend the time.
