@@ -44,7 +44,9 @@
     ultimate: document.getElementById('hud-ultimate'),
     btnUltimate: document.getElementById('btn-ultimate'),
     rankTitle: document.getElementById('rank-title'),
-    rankSubtitle: document.getElementById('rank-subtitle')
+    rankSubtitle: document.getElementById('rank-subtitle'),
+    srStatus: document.getElementById('sr-status'),
+    adminConfirm: document.getElementById('admin-confirm')
   };
 
   /* JetBrains-flavoured palette (IDE dark + orange accent). */
@@ -92,9 +94,23 @@
   var lastSavedIndex = -1;
   var bgTime = 0;
 
+  /* ------------------- safe storage / a11y ------------------- */
+  // Storage can be blocked or throw (private mode, quota, disabled
+  // cookies): every read/write goes through this wrapper so the game
+  // always boots and plays; only persistence is lost.
+  var storage = L.createSafeStorage(function () { return window.localStorage; });
+
+  // Key state changes only (round start/end, life lost, ultimate) are
+  // announced; the per-frame HUD is deliberately not a live region.
+  function announce(message) {
+    if (!els.srStatus) return;
+    els.srStatus.textContent = '';
+    window.setTimeout(function () { els.srStatus.textContent = message; }, 30);
+  }
+
   /* ------------------------- audio ------------------------- */
   var audioCtx = null;
-  var muted = window.localStorage.getItem('packet-panic-muted') === '1';
+  var muted = storage.get('packet-panic-muted') === '1';
   var muteBtn = document.getElementById('btn-mute');
   muteBtn.textContent = muted ? '🔇' : '🔊';
 
@@ -170,7 +186,7 @@
 
   function loadBoard() {
     try {
-      var raw = window.localStorage.getItem(BOARD_KEY);
+      var raw = storage.get(BOARD_KEY);
       var board = raw ? JSON.parse(raw) : [];
       return Array.isArray(board) ? board : [];
     } catch (e) { return []; }
@@ -245,6 +261,7 @@
     mode = 'playing';
     showPanel(null);
     updateHud();
+    announce('Round started. 75 seconds, 3 lives. Ctrl+C ultimate ready.');
   }
 
   function endRound() {
@@ -259,11 +276,12 @@
     els.rankSubtitle.textContent = rank.subtitle;
     els.saveNote.textContent = '';
     els.btnSave.disabled = false;
-    var storedName = window.localStorage.getItem('packet-panic-name');
+    var storedName = storage.get('packet-panic-name');
     els.playerName.value = storedName ? L.normalizeInitials(storedName) : '';
     renderBoard(els.boardOver, -1);
     showPanel('over');
     updateHud();
+    announce('Round over. Final score ' + state.score + '. Rank: ' + rank.title + '.');
     sounds.over();
     if (!demoMode) els.playerName.focus({ preventScroll: true });
   }
@@ -398,6 +416,7 @@
     flashT = 0.45;
     shakeT = Math.max(shakeT, 0.12);
     floater(W / 2, 210, '⌃C  SCREEN CLEARED!', COLORS.accent);
+    announce('Ctrl+C ultimate used. Screen cleared.');
     sounds.ultimate();
     updateHud();
     return true;
@@ -449,7 +468,13 @@
       sounds.beat(Math.floor(state.elapsed * 2));
     }
 
-    L.tick(state, dt);
+    if (L.tick(state, dt)) {
+      // Clock hit zero: end now, before movement/spawning/collisions,
+      // so a coffee caught on this frame cannot revive the round.
+      updateHud();
+      endRound();
+      return;
+    }
     moveCatcher(dt);
 
     spawnAcc += dt * 1000;
@@ -475,6 +500,8 @@
           shakeT = 0.2; // 0.2s screen shake
           burst(cx, cy, COLORS.bug, 24);
           floater(cx, cy - 18, 'BUG! −1 ♥', COLORS.bug);
+          announce('Bug caught. ' + Math.max(0, state.lives) +
+            (state.lives === 1 ? ' life' : ' lives') + ' left.');
         } else if (it.type === 'coffee') {
           burst(cx, cy, COLORS.coffee, 16);
           floater(cx, cy - 18, '+' + ev.timeBonus.toFixed(0) + 's ☕', COLORS.coffee);
@@ -796,20 +823,64 @@
   }
 
   /* ------------------------- input ------------------------- */
+  // Booth-admin leaderboard wipe needs two J+B+X presses (with a release
+  // in between) or the on-screen confirm button; it auto-cancels in 5s.
+  var boardClearGuard = L.createBoardClearGuard(5000);
+  var boardClearTimer = null;
+
+  function hideAdminConfirm() {
+    els.adminConfirm.classList.add('hidden');
+    if (boardClearTimer !== null) {
+      window.clearTimeout(boardClearTimer);
+      boardClearTimer = null;
+    }
+  }
+
+  function cancelBoardClear() {
+    boardClearGuard.cancel();
+    hideAdminConfirm();
+  }
+
+  function confirmBoardClear() {
+    cancelBoardClear();
+    if (storage.remove(BOARD_KEY)) {
+      renderBoard(els.boardMenu, -1);
+      renderBoard(els.boardOver, -1);
+      floater(W / 2, 240, 'LEADERBOARD CLEARED', COLORS.accent);
+      announce('Leaderboard cleared.');
+    } else {
+      floater(W / 2, 240, 'STORAGE UNAVAILABLE — BOARD NOT CLEARED', COLORS.bug);
+      announce('Storage unavailable. Leaderboard was not cleared.');
+    }
+  }
+
+  function requestBoardClear() {
+    var result = boardClearGuard.press(Date.now());
+    if (result === 'clear') {
+      confirmBoardClear();
+    } else if (result === 'armed') {
+      els.adminConfirm.classList.remove('hidden');
+      announce('Clear the booth leaderboard? Press J B X again or choose Clear board to confirm.');
+      if (boardClearTimer !== null) window.clearTimeout(boardClearTimer);
+      boardClearTimer = window.setTimeout(cancelBoardClear, 5000);
+    }
+    // 'pending' = combo still held (key auto-repeat): never confirms.
+  }
+
+  document.getElementById('btn-admin-clear').addEventListener('click', confirmBoardClear);
+  document.getElementById('btn-admin-cancel').addEventListener('click', cancelBoardClear);
+
   document.addEventListener('keydown', function (e) {
     if (['ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) !== -1 &&
         document.activeElement !== els.playerName) {
       e.preventDefault();
     }
     keys[e.code] = true;
-    // Hidden booth-admin combo: J+B+X wipes the leaderboard.
+    // Hidden booth-admin combo: J+B+X arms the leaderboard wipe; a
+    // second press (after releasing) or the confirm button clears it.
     if (document.activeElement !== els.playerName &&
         L.isBoardClearCombo(Object.keys(keys).filter(function (k) { return keys[k]; }))) {
-      window.localStorage.removeItem(BOARD_KEY);
-      renderBoard(els.boardMenu, -1);
-      renderBoard(els.boardOver, -1);
-      floater(W / 2, 240, 'LEADERBOARD CLEARED', COLORS.accent);
-      keys = {};
+      requestBoardClear();
       return;
     }
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
@@ -822,7 +893,12 @@
       else if (mode === 'paused') togglePause(false);
     }
   });
-  document.addEventListener('keyup', function (e) { keys[e.code] = false; });
+  document.addEventListener('keyup', function (e) {
+    keys[e.code] = false;
+    if (!L.isBoardClearCombo(Object.keys(keys).filter(function (k) { return keys[k]; }))) {
+      boardClearGuard.release();
+    }
+  });
 
   function pointerToGameX(clientX) {
     var rect = canvas.getBoundingClientRect();
@@ -866,7 +942,7 @@
   document.getElementById('btn-pause').addEventListener('click', function () { togglePause(); });
   muteBtn.addEventListener('click', function () {
     muted = !muted;
-    window.localStorage.setItem('packet-panic-muted', muted ? '1' : '0');
+    storage.set('packet-panic-muted', muted ? '1' : '0'); // failure is fine: session-only mute
     muteBtn.textContent = muted ? '🔇' : '🔊';
   });
 
@@ -875,10 +951,17 @@
     if (savedThisRound) return;
     var name = L.normalizeInitials(els.playerName.value);
     els.playerName.value = name;
-    window.localStorage.setItem('packet-panic-name', name);
+    storage.set('packet-panic-name', name);
     var entry = { name: name, score: state.score, date: new Date().toISOString() };
     var board = L.addScoreEntry(loadBoard(), entry);
-    window.localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+    if (!storage.set(BOARD_KEY, JSON.stringify(board))) {
+      // Storage blocked/full: keep playing, tell the player plainly and
+      // leave the form enabled so they can retry.
+      els.saveNote.textContent = 'Score not saved — browser storage is unavailable on this device.';
+      announce('Score not saved. Browser storage is unavailable.');
+      renderBoard(els.boardOver, -1);
+      return;
+    }
     savedThisRound = true;
     lastSavedIndex = board.indexOf(entry);
     els.btnSave.disabled = true;

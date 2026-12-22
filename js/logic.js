@@ -43,7 +43,8 @@
       lives: CONFIG.startLives,
       timeLeft: CONFIG.roundSeconds,
       elapsed: 0,
-      caught: 0,      // packets + gold + coffee caught
+      caught: 0,      // packets + gold + coffee caught (results-screen total)
+      dataCaught: 0,  // packets + gold only — the accuracy numerator
       missed: 0,      // packets + gold that hit the floor
       bugsHit: 0,     // bugs caught (each costs a life)
       bugsDodged: 0,  // bugs that hit the floor (good!)
@@ -94,6 +95,11 @@
    * happened so the renderer can show floating text / play a sound.
    */
   function applyCatch(state, type) {
+    // Once the clock reaches zero the round is over: a coffee caught on
+    // the expiry frame must not revive it, and nothing else may score.
+    if (state.timeLeft <= 0) {
+      return { type: type, points: 0, lifeLost: false, timeBonus: 0, ignored: true };
+    }
     if (type === 'bug') {
       state.lives -= 1;
       state.combo = 0;
@@ -105,6 +111,7 @@
     state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     state.caught += 1;
+    if (type === 'packet' || type === 'gold') state.dataCaught += 1;
     var timeBonus = 0;
     if (type === 'coffee') {
       var before = state.timeLeft;
@@ -137,6 +144,9 @@
    * per round; returns { ok: false } when the charge is already spent.
    */
   function applyUltimate(state, types) {
+    if (state.timeLeft <= 0) {
+      return { ok: false, points: 0, caughtCount: 0, bugsCleared: 0, events: [] };
+    }
     if (state.ultimateLeft <= 0) {
       return { ok: false, points: 0, caughtCount: 0, bugsCleared: 0, events: [] };
     }
@@ -207,22 +217,116 @@
     return has('KeyJ') && has('KeyB') && has('KeyX');
   }
 
-  /** Advance the round clock by dt seconds. */
+  /**
+   * Advance the round clock by dt seconds.
+   * Returns true when this tick expired the round; the caller must end
+   * the round immediately and skip movement/spawning/collisions for the
+   * frame, so a same-frame coffee cannot add time back.
+   */
   function tick(state, dt) {
     state.elapsed += dt;
     state.timeLeft = Math.max(0, state.timeLeft - dt);
-    return state;
+    return state.timeLeft <= 0;
   }
 
   function isGameOver(state) {
     return state.timeLeft <= 0 || state.lives <= 0;
   }
 
-  /** Catch accuracy in percent (0 when nothing was caught or missed). */
+  /**
+   * Catch accuracy in percent, over data items only (packets + gold):
+   * coffee is a time bonus, not data, so catching or dropping it never
+   * moves the percentage. 0 when no data was caught or missed.
+   */
   function accuracy(state) {
-    var total = state.caught + state.missed;
+    var dataCaught = typeof state.dataCaught === 'number' ? state.dataCaught : 0;
+    var total = dataCaught + state.missed;
     if (total === 0) return 0;
-    return Math.round((state.caught / total) * 100);
+    return Math.round((dataCaught / total) * 100);
+  }
+
+  /**
+   * Safe wrapper around a Web Storage-like object (or a getter for one,
+   * since merely reading window.localStorage can throw when storage is
+   * blocked). Every operation swallows errors: get returns null and
+   * set/remove return false, so the game keeps running without storage.
+   */
+  function createSafeStorage(storageOrGetter) {
+    function resolve() {
+      return typeof storageOrGetter === 'function'
+        ? storageOrGetter()
+        : storageOrGetter;
+    }
+    return {
+      get: function (key) {
+        try {
+          var storage = resolve();
+          return storage ? storage.getItem(key) : null;
+        } catch (e) { return null; }
+      },
+      set: function (key, value) {
+        try {
+          var storage = resolve();
+          if (!storage) return false;
+          storage.setItem(key, value);
+          return true;
+        } catch (e) { return false; }
+      },
+      remove: function (key) {
+        try {
+          var storage = resolve();
+          if (!storage) return false;
+          storage.removeItem(key);
+          return true;
+        } catch (e) { return false; }
+      }
+    };
+  }
+
+  /**
+   * Two-step guard for the booth-admin leaderboard wipe. The first
+   * J+B+X press only arms the wipe; it clears on a second press after
+   * the combo has been released, within the timeout. Key auto-repeat
+   * while the combo is held can never confirm, and an armed wipe
+   * expires on its own — a visitor mashing keys cannot clear the board.
+   * press(nowMs) -> 'armed' | 'pending' | 'clear'; release() notes the
+   * combo is no longer held; cancel() disarms; isArmed(nowMs) reports
+   * whether a confirmation is still waiting.
+   */
+  function createBoardClearGuard(timeoutMs) {
+    var timeout = typeof timeoutMs === 'number' ? timeoutMs : 5000;
+    var armedAt = null;
+    var releasedSinceArm = false;
+    function expired(now) {
+      return armedAt !== null && now - armedAt > timeout;
+    }
+    return {
+      press: function (now) {
+        if (armedAt === null || expired(now)) {
+          armedAt = now;
+          releasedSinceArm = false;
+          return 'armed';
+        }
+        if (!releasedSinceArm) return 'pending';
+        armedAt = null;
+        releasedSinceArm = false;
+        return 'clear';
+      },
+      release: function () {
+        if (armedAt !== null) releasedSinceArm = true;
+      },
+      cancel: function () {
+        armedAt = null;
+        releasedSinceArm = false;
+      },
+      isArmed: function (now) {
+        if (expired(now)) {
+          armedAt = null;
+          releasedSinceArm = false;
+        }
+        return armedAt !== null;
+      }
+    };
   }
 
   /**
@@ -265,6 +369,8 @@
     rankForScore: rankForScore,
     normalizeInitials: normalizeInitials,
     isBoardClearCombo: isBoardClearCombo,
+    createSafeStorage: createSafeStorage,
+    createBoardClearGuard: createBoardClearGuard,
     tick: tick,
     isGameOver: isGameOver,
     accuracy: accuracy,
