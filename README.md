@@ -106,13 +106,14 @@ packet-panic/
 
 ## JetBrains tool use
 
-This project was opened and verified in **PyCharm Professional (JetBrains)**:
-the committed `.idea/` project configuration loads the folder as a ready-to-run
-web project, with the `Logic tests (Node)` run configuration for the
-`node:test` suite visible in the IDE — see `screenshots/06-pycharm.jpg`.
+This project was opened, verified and tested in **PyCharm Professional
+(JetBrains)**: the committed `.idea/` project configuration loads the folder
+as a ready-to-run web project, and the `Logic tests (Node)` run configuration
+was executed inside the IDE — 24 tests, 24 passing, exit code 0
+(see `screenshots/06-pycharm.jpg` and `screenshots/07-pycharm-tests.jpg`).
 The game code itself was written with an AI pair-programming agent and
-verified with the Node test suite (24 tests, all passing) and headless-Chrome
-screenshots; see `AI_SHOWCASE.md` for the honest workflow account.
+verified with that test suite and headless-Chrome screenshots;
+see `AI_SHOWCASE.md` for the honest workflow account.
 
 ## Methodology
 

@@ -10,8 +10,10 @@ A human designed the booth experience and owned every gameplay decision; AI
 (an AI pair-programming agent, with a second AI model reviewing the design)
 accelerated implementation, test writing and tuning — and nothing AI produced
 was trusted until a unit test or a screenshot proved it. The finished project
-was opened and verified in PyCharm Professional (JetBrains); see
-`screenshots/06-pycharm.jpg`.
+was opened, verified and tested in PyCharm Professional (JetBrains) — the
+`Logic tests (Node)` run configuration executed inside the IDE with
+24/24 tests passing; see `screenshots/06-pycharm.jpg` and
+`screenshots/07-pycharm-tests.jpg`.
 
 ## Workflow, step by step
 
@@ -40,8 +42,10 @@ useful for repetitive drawing code (bug legs, server-rack lights) and least
 useful for game feel — catch-box size, catcher speed and shake magnitude
 were all tuned after playtesting against screenshots. The finished project
 was then opened in **PyCharm Professional (JetBrains)**, where the committed
-`.idea/` configuration loads it as a ready-to-run web project with the
-`Logic tests (Node)` run configuration visible (`screenshots/06-pycharm.jpg`).
+`.idea/` configuration loads it as a ready-to-run web project, and the
+`Logic tests (Node)` run configuration was executed inside the IDE:
+24 tests, 24 passing, exit code 0 (`screenshots/06-pycharm.jpg`,
+`screenshots/07-pycharm-tests.jpg`).
 
 ### 4. Tests — AI-drafted, human-audited
 AI drafted the `node:test` suite from the logic module's API. Every test
