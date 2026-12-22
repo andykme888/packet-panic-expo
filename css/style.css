@@ -1,0 +1,229 @@
+/* Packet Panic! — expo booth theme. No external fonts or assets. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0b1220;
+  --panel: rgba(13, 24, 44, 0.92);
+  --ink: #e8f1ff;
+  --muted: #93a7c9;
+  --green: #22c55e;
+  --gold: #fbbf24;
+  --red: #f87171;
+  --cyan: #38bdf8;
+}
+
+html, body { height: 100%; }
+
+body {
+  background:
+    radial-gradient(900px 500px at 50% -10%, #16305c 0%, transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+}
+
+#stage { width: min(960px, 100%); }
+
+/* ---------- HUD ---------- */
+#hud {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.hud-box {
+  background: var(--panel);
+  border: 1px solid #22385f;
+  border-radius: 12px;
+  padding: 6px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 92px;
+}
+.hud-time { flex: 1; }
+.hud-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hud-value { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#hud-combo.hot { color: var(--gold); }
+#hud-lives { color: var(--red); letter-spacing: 2px; }
+#hud-time.low { color: var(--red); }
+
+#time-bar {
+  height: 6px;
+  background: #1c2c4a;
+  border-radius: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+#time-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 3px;
+  transition: width 0.2s linear;
+}
+
+#btn-mute, #btn-pause {
+  background: var(--panel);
+  border: 1px solid #22385f;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 20px;
+  width: 52px;
+  cursor: pointer;
+}
+#btn-mute:hover, #btn-pause:hover { border-color: var(--cyan); }
+
+/* ---------- Canvas + panels ---------- */
+#canvas-wrap {
+  position: relative;
+  border: 1px solid #22385f;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  background: #0d1830;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none; /* we handle touch drag ourselves */
+  cursor: grab;
+}
+canvas:active { cursor: grabbing; }
+
+.panel {
+  position: absolute;
+  inset: 0;
+  background: var(--panel);
+  backdrop-filter: blur(3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+.panel.hidden { display: none; }
+
+.panel h1 { font-size: clamp(38px, 7vw, 64px); font-weight: 900; letter-spacing: -0.02em; }
+.panel h1 span { color: var(--green); }
+.tagline { color: var(--muted); font-size: clamp(15px, 2.4vw, 19px); line-height: 1.45; }
+.controls { color: var(--muted); font-size: 14px; }
+.controls b { color: var(--ink); }
+
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  justify-content: center;
+  font-size: 15px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px; height: 26px;
+  border-radius: 7px;
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  font-size: 13px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.chip-packet { background: var(--green); color: #06240f; }
+.chip-gold   { background: var(--gold);  color: #3a2703; }
+.chip-coffee { background: #0ea5e9; color: #04222f; }
+.chip-bug    { background: #7f1d1d; color: #fecaca; }
+
+/* ---------- Buttons / form ---------- */
+.btn-primary {
+  background: var(--green);
+  color: #06240f;
+  border: none;
+  border-radius: 999px;
+  padding: 14px 34px;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(34, 197, 94, 0.4);
+}
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid #33507f;
+  border-radius: 999px;
+  padding: 12px 26px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-ghost:hover { color: var(--ink); border-color: var(--cyan); }
+
+.stats { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
+.stats div { display: flex; flex-direction: column; }
+.stats span { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.stats label { color: var(--muted); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+#save-form label { color: var(--muted); font-size: 14px; display: block; margin-bottom: 8px; }
+.save-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#player-name {
+  background: #0d1830;
+  border: 1px solid #33507f;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 18px;
+  padding: 12px 20px;
+  width: 220px;
+  text-align: center;
+  outline: none;
+}
+#player-name:focus { border-color: var(--green); }
+.save-note { color: var(--gold); font-size: 14px; min-height: 18px; margin-top: 8px; }
+.over-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- Leaderboard ---------- */
+.leaderboard { width: min(420px, 100%); }
+.leaderboard h2 { font-size: 17px; margin-bottom: 8px; }
+.leaderboard ol { list-style: none; counter-reset: rank; }
+.leaderboard li {
+  counter-increment: rank;
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.leaderboard li:nth-child(odd) { background: rgba(56, 189, 248, 0.07); }
+.leaderboard li::before {
+  content: counter(rank) ".";
+  color: var(--muted);
+  width: 28px;
+  text-align: left;
+}
+.leaderboard .lb-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard .lb-score { font-weight: 800; }
+.leaderboard .lb-empty { color: var(--muted); justify-content: center; }
+.leaderboard .lb-empty::before { content: ""; width: 0; }
+.leaderboard li.me { background: rgba(34, 197, 94, 0.18); }
+
+footer { color: var(--muted); text-align: center; font-size: 13px; padding: 12px 4px 2px; }
+
+@media (max-width: 640px) {
+  .hud-box { min-width: 70px; padding: 5px 10px; }
+  .hud-value { font-size: 20px; }
+  #btn-mute, #btn-pause { width: 42px; font-size: 16px; }
+  .panel { gap: 10px; padding: 16px; }
+}
