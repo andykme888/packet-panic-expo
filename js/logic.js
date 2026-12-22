@@ -1,0 +1,187 @@
+/**
+ * Packet Panic! — pure game logic.
+ *
+ * This module has no DOM or Canvas dependencies so the exact same code
+ * runs in the browser (window.PacketLogic) and under Node for unit tests
+ * (module.exports). All scoring, combo, difficulty, collision, timer and
+ * leaderboard rules live here; js/game.js only renders and reads input.
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    root.PacketLogic = api;
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var CONFIG = {
+    /** One expo round: long enough to chase a high score, short enough for a queue. */
+    roundSeconds: 75,
+    startLives: 3,
+    /** Coffee adds this many seconds, never above the round length. */
+    coffeeBonusSeconds: 3,
+    baseScores: { packet: 10, gold: 50, coffee: 0, bug: 0 },
+    /** Every 8 combo raises the multiplier, capped at x5. */
+    comboPerMultiplier: 8,
+    maxMultiplier: 5,
+    leaderboardLimit: 10
+  };
+
+  /** Fresh state for a new round. */
+  function createState() {
+    return {
+      score: 0,
+      combo: 0,
+      bestCombo: 0,
+      lives: CONFIG.startLives,
+      timeLeft: CONFIG.roundSeconds,
+      elapsed: 0,
+      caught: 0,      // packets + gold + coffee caught
+      missed: 0,      // packets + gold that hit the floor
+      bugsHit: 0,     // bugs caught (each costs a life)
+      bugsDodged: 0   // bugs that hit the floor (good!)
+    };
+  }
+
+  /** Score multiplier for a given combo count (x1 .. x5). */
+  function multiplierForCombo(combo) {
+    if (combo <= 0) return 1;
+    return Math.min(
+      CONFIG.maxMultiplier,
+      1 + Math.floor(combo / CONFIG.comboPerMultiplier)
+    );
+  }
+
+  /** Points a catch is worth at the given combo (before this catch). */
+  function scoreFor(type, combo) {
+    var base = CONFIG.baseScores[type] || 0;
+    return base * multiplierForCombo(combo);
+  }
+
+  /**
+   * Weighted item picker. r is a random number in [0, 1).
+   * packet 70% · bug 20% · gold 5% · coffee 5%
+   */
+  function pickType(r) {
+    if (r < 0.70) return 'packet';
+    if (r < 0.90) return 'bug';
+    if (r < 0.95) return 'gold';
+    return 'coffee';
+  }
+
+  /** Milliseconds between spawns; shrinks as the round goes on. */
+  function spawnIntervalMs(elapsedSec) {
+    return Math.max(320, 780 - elapsedSec * 7);
+  }
+
+  /** Fall speed in px/s for a newly spawned item. rand in [0, 1). */
+  function fallSpeed(elapsedSec, rand) {
+    var base = Math.min(430, 175 + elapsedSec * 3.4);
+    return base * (0.85 + rand * 0.4);
+  }
+
+  /**
+   * Apply a catch. Mutates state and returns an event describing what
+   * happened so the renderer can show floating text / play a sound.
+   */
+  function applyCatch(state, type) {
+    if (type === 'bug') {
+      state.lives -= 1;
+      state.combo = 0;
+      state.bugsHit += 1;
+      return { type: type, points: 0, lifeLost: true };
+    }
+    var points = scoreFor(type, state.combo);
+    state.score += points;
+    state.combo += 1;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.caught += 1;
+    var timeBonus = 0;
+    if (type === 'coffee') {
+      var before = state.timeLeft;
+      state.timeLeft = Math.min(
+        CONFIG.roundSeconds,
+        state.timeLeft + CONFIG.coffeeBonusSeconds
+      );
+      timeBonus = state.timeLeft - before;
+    }
+    return { type: type, points: points, lifeLost: false, timeBonus: timeBonus };
+  }
+
+  /** Apply an item hitting the floor. Dropping data breaks the combo. */
+  function applyMiss(state, type) {
+    if (type === 'packet' || type === 'gold') {
+      state.combo = 0;
+      state.missed += 1;
+      return { type: type, comboBroken: true };
+    }
+    if (type === 'bug') {
+      state.bugsDodged += 1;
+    }
+    return { type: type, comboBroken: false };
+  }
+
+  /** Advance the round clock by dt seconds. */
+  function tick(state, dt) {
+    state.elapsed += dt;
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    return state;
+  }
+
+  function isGameOver(state) {
+    return state.timeLeft <= 0 || state.lives <= 0;
+  }
+
+  /** Catch accuracy in percent (0 when nothing was caught or missed). */
+  function accuracy(state) {
+    var total = state.caught + state.missed;
+    if (total === 0) return 0;
+    return Math.round((state.caught / total) * 100);
+  }
+
+  /**
+   * Axis-aligned bounding-box collision between a falling item and the
+   * catcher. Boxes are {x, y, w, h} with x/y at the top-left corner.
+   */
+  function collides(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  /**
+   * Insert an entry into a leaderboard array (descending score, stable
+   * for ties) and trim it to the limit. Returns a new array.
+   */
+  function addScoreEntry(board, entry, limit) {
+    var max = limit || CONFIG.leaderboardLimit;
+    var next = board.slice();
+    var index = next.findIndex(function (row) { return entry.score > row.score; });
+    if (index === -1) index = next.length;
+    next.splice(index, 0, entry);
+    return next.slice(0, max);
+  }
+
+  return {
+    CONFIG: CONFIG,
+    createState: createState,
+    multiplierForCombo: multiplierForCombo,
+    scoreFor: scoreFor,
+    pickType: pickType,
+    spawnIntervalMs: spawnIntervalMs,
+    fallSpeed: fallSpeed,
+    applyCatch: applyCatch,
+    applyMiss: applyMiss,
+    tick: tick,
+    isGameOver: isGameOver,
+    accuracy: accuracy,
+    collides: collides,
+    addScoreEntry: addScoreEntry
+  };
+});
