@@ -19,17 +19,33 @@ don't catch the bugs.
 | ⭐ Golden packet | **+50 points** |
 | ☕ Coffee | **+3 seconds** |
 | 🐛 Bug | **−1 life** (you have 3) |
+| ⌃C Ctrl+C ultimate | **Clear the screen** — wipe all bugs, vacuum in every packet (once per round) |
 
 - **Combo multiplier:** every 8 catches in a row raises your multiplier
   (x1 → x2 → … → x5). Dropping a packet or catching a bug resets it.
+  At **x5** the screen erupts in code rain and neon flash so the whole
+  booth can see you're on a heater.
+- **Ctrl+C ultimate:** once per round, hit `Space` (or the big orange
+  on-screen button) to clear every bug and vacuum in all visible packets
+  for full score — the comeback play.
+- **Game feel:** bug hits shake the screen for 0.2s with a synthesized
+  boom, catches pop floating `+10 x3` score text, and the server leans
+  into its movement with tilt inertia. The backdrop is an IDE editor
+  (deep blue-black `#1e1f22`, line-number gutter, JetBrains-orange accents).
 - **Difficulty ramps up:** packets fall faster and spawn more often as the
   75-second round goes on.
 - **Game over:** when the timer hits zero or you lose all 3 lives. You get a
-  results screen (score, best combo, catches, accuracy), can save your name
-  to the **local booth leaderboard** (top 10, stored in `localStorage`), and
+  results screen (score, best combo, catches, accuracy) with a developer
+  rank — **Junior Debugger** (<500), **Senior SRE** (500–1500) or
+  **Chief Architect** (>1500) — can save your 3-letter arcade initials to
+  the **local booth leaderboard** (top 10, stored in `localStorage`), and
   restart with one click.
-- **Controls:** `←` / `→` or `A` / `D`, mouse move, or touch drag.
-  `P` / `Esc` pauses, `Space` / `Enter` starts and restarts.
+- **Controls:** `←` / `→` or `A` / `D`, mouse move, or touch slide
+  (relative drag anywhere — your finger never covers the server).
+  `Space` fires the Ctrl+C ultimate mid-round and starts/restarts
+  otherwise; `P` / `Esc` pauses.
+- **Booth admin:** hold `J` + `B` + `X` together to wipe the leaderboard
+  between event days.
 
 Designed for a booth queue: one round is 60–90 seconds, there is nothing to
 install, and `index.html?demo=1` runs an auto-playing attract mode so the
@@ -56,7 +72,8 @@ unit-tested under Node with the built-in test runner — zero dependencies:
 
 ```bash
 node --test "tests/*.test.js"
-# 14 tests: scoring, combo multiplier, bug/coffee effects, timer,
+# 19 tests: scoring, combo multiplier, bug/coffee effects, Ctrl+C
+# ultimate, rank titles, arcade initials, board-clear combo, timer,
 # difficulty ramp, item weights, AABB collision, leaderboard, accuracy
 ```
 
@@ -109,9 +126,11 @@ a ready-to-run web project):
 4. **Difficulty curve, tuned by formula.** Spawn interval shrinks from
    780ms to 320ms and fall speed grows from ~175px/s to ~430px/s across the
    round; both curves are unit-tested so tuning can't silently break them.
-5. **Attract mode.** `?demo=1` makes the server play itself (chasing packets,
-   sidestepping bugs) and auto-restart — exactly what an unattended booth
-   screen needs. `?seed=N` makes the demo deterministic for screenshots and
+5. **Attract mode.** `?demo=1` makes the server play itself (chasing the
+   soonest-landing packets, sidestepping bugs, firing its Ctrl+C ultimate
+   when the screen gets dangerous) under a big **"CAN YOU BEAT THIS?"**
+   banner, and auto-restarts — exactly what an unattended booth screen
+   needs. `?seed=N` makes the demo deterministic for screenshots and
    video capture.
 
 ## License

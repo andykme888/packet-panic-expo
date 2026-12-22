@@ -28,12 +28,19 @@
         <span class="hud-label">Lives</span>
         <span id="hud-lives" class="hud-value">♥♥♥</span>
       </div>
+      <div class="hud-box hud-ult">
+        <span class="hud-label">Ctrl+C</span>
+        <span id="hud-ultimate" class="hud-value ready">READY</span>
+      </div>
       <button id="btn-mute" type="button" title="Toggle sound" aria-label="Toggle sound">🔊</button>
       <button id="btn-pause" type="button" title="Pause (P)" aria-label="Pause">⏸</button>
     </header>
 
     <div id="canvas-wrap">
       <canvas id="game" width="960" height="640"></canvas>
+      <button id="btn-ultimate" type="button" class="hidden" title="Ctrl+C ultimate (Space)">
+        ⌃C<span>ULTIMATE</span>
+      </button>
 
       <!-- Menu -->
       <section id="panel-menu" class="panel">
@@ -44,8 +51,9 @@
           <li><span class="chip chip-gold">★</span> Golden packet <b>+50</b></li>
           <li><span class="chip chip-coffee">☕</span> Coffee <b>+3s</b></li>
           <li><span class="chip chip-bug">✕</span> Bug <b>−1 life</b></li>
+          <li><span class="chip chip-ult">⌃C</span> Ultimate <b>clear screen ×1</b></li>
         </ul>
-        <p class="controls">Move: <b>← →</b> / <b>A D</b> / mouse / touch drag &nbsp;·&nbsp; Pause: <b>P</b></p>
+        <p class="controls">Move: <b>← →</b> / <b>A D</b> / mouse / touch slide &nbsp;·&nbsp; Ultimate: <b>Space</b> &nbsp;·&nbsp; Pause: <b>P</b></p>
         <button id="btn-start" class="btn-primary" type="button">▶ Start round</button>
         <div class="leaderboard">
           <h2>🏆 Booth leaderboard</h2>
@@ -64,6 +72,10 @@
       <!-- Game over -->
       <section id="panel-over" class="panel hidden">
         <h1 id="over-title">Time's up!</h1>
+        <div id="over-rank">
+          <div id="rank-title">Junior Debugger</div>
+          <div id="rank-subtitle"></div>
+        </div>
         <div class="stats">
           <div><span id="stat-score">0</span><label>Score</label></div>
           <div><span id="stat-combo">0</span><label>Best combo</label></div>
@@ -71,9 +83,9 @@
           <div><span id="stat-accuracy">0%</span><label>Accuracy</label></div>
         </div>
         <form id="save-form">
-          <label for="player-name">Your name for the leaderboard</label>
+          <label for="player-name">Your 3-letter initials for the leaderboard</label>
           <div class="save-row">
-            <input id="player-name" type="text" maxlength="14" placeholder="e.g. Alex" autocomplete="off">
+            <input id="player-name" type="text" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters">
             <button id="btn-save" class="btn-primary" type="submit">Save score</button>
           </div>
           <p id="save-note" class="save-note"></p>

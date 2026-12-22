@@ -45,9 +45,10 @@ AI drafted the `node:test` suite from the logic module's API. Every test
 was then read line by line: two assertions initially encoded the *wrong*
 expected behavior (combo multiplier applied after increment; coffee
 bonus uncapped). Fixing the tests forced the rules to be stated
-precisely — the test suite became the spec. Final: **14 tests, all
+precisely — the test suite became the spec. Final: **19 tests, all
 passing**, covering scoring, combo, lives, timer, difficulty ramp,
-collision, leaderboard ordering and a full simulated round.
+collision, leaderboard ordering, the Ctrl+C ultimate, rank titles,
+arcade initials and a full simulated round.
 
 ### 5. Difficulty tuning — formula first, vibes second
 Spawn interval (780ms → 320ms) and fall speed (~175 → ~430 px/s) are
@@ -63,6 +64,19 @@ play itself identically every run. That made automated screenshot
 capture with headless Chrome possible: menu and mid-game frames in
 `screenshots/` are real captures of the shipped code, used to check
 layout, HUD readability and item visibility at booth distance.
+
+### 7. Design review round — AI as critic, human as editor
+After the first playable build, an AI design review scored the game
+7/10 ("classic catcher, not enough booth spectacle") and proposed a
+concrete upgrade list. The human picked which suggestions shipped:
+IDE-dark editor backdrop with JetBrains-orange accents, screen shake +
+floating score text + tilt inertia for game feel, a once-per-round
+**Ctrl+C screen-clear ultimate**, developer rank titles on the results
+screen, a "CAN YOU BEAT THIS?" attract-mode banner, relative touch-slide
+controls (finger never covers the server), and arcade 3-letter initials
+with a hidden admin board-reset combo. Every new rule landed in
+`logic.js` with unit tests first; purely visual changes were verified
+with fresh headless-Chrome screenshots before/after.
 
 ## What AI was *not* used for
 
