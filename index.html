@@ -10,7 +10,7 @@
 </head>
 <body>
   <main id="stage">
-    <header id="hud" aria-live="polite">
+    <header id="hud">
       <div class="hud-box">
         <span class="hud-label">Score</span>
         <span id="hud-score" class="hud-value">0</span>
@@ -36,11 +36,27 @@
       <button id="btn-pause" type="button" title="Pause (P)" aria-label="Pause">⏸</button>
     </header>
 
+    <!-- Screen-reader announcements for key state changes only; the HUD
+         itself updates every frame and must not be a live region. -->
+    <p id="sr-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+
     <div id="canvas-wrap">
       <canvas id="game" width="960" height="640"></canvas>
       <button id="btn-ultimate" type="button" class="hidden" title="Ctrl+C ultimate (Space)">
         ⌃C<span>ULTIMATE</span>
       </button>
+
+      <!-- Booth-admin leaderboard wipe: shown only after J+B+X, needs a
+           second confirmation so visitors cannot clear the board. -->
+      <div id="admin-confirm" class="admin-confirm hidden" role="alertdialog"
+           aria-labelledby="admin-confirm-text">
+        <p id="admin-confirm-text">Clear the booth leaderboard?</p>
+        <div class="admin-confirm-actions">
+          <button id="btn-admin-clear" class="btn-primary" type="button">Clear board</button>
+          <button id="btn-admin-cancel" class="btn-ghost" type="button">Cancel</button>
+        </div>
+        <p class="admin-confirm-hint">Or press J+B+X again · auto-cancels in 5s</p>
+      </div>
 
       <!-- Menu -->
       <section id="panel-menu" class="panel">

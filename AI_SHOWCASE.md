@@ -45,7 +45,7 @@ AI drafted the `node:test` suite from the logic module's API. Every test
 was then read line by line: two assertions initially encoded the *wrong*
 expected behavior (combo multiplier applied after increment; coffee
 bonus uncapped). Fixing the tests forced the rules to be stated
-precisely — the test suite became the spec. Final: **19 tests, all
+precisely — the test suite became the spec. Final: **22 tests, all
 passing**, covering scoring, combo, lives, timer, difficulty ramp,
 collision, leaderboard ordering, the Ctrl+C ultimate, rank titles,
 arcade initials and a full simulated round.

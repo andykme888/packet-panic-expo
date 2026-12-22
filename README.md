@@ -44,8 +44,15 @@ don't catch the bugs.
   (relative drag anywhere — your finger never covers the server).
   `Space` fires the Ctrl+C ultimate mid-round and starts/restarts
   otherwise; `P` / `Esc` pauses.
-- **Booth admin:** hold `J` + `B` + `X` together to wipe the leaderboard
-  between event days.
+- **Booth admin:** press `J` + `B` + `X` together, then confirm — press
+  the combo again (after releasing it) or click **Clear board** within
+  5 seconds — to wipe the leaderboard between event days. A single press
+  only arms the wipe and auto-cancels, so visitors can't clear the board.
+- **Accuracy** counts data items only (packets + golden packets caught vs
+  dropped); coffee is a time bonus and never moves the percentage.
+- **Storage-safe:** if the browser blocks `localStorage`, the game still
+  plays normally; only the leaderboard/mute persistence is lost, and the
+  results screen says so instead of failing.
 
 Designed for a booth queue: one round is 60–90 seconds, there is nothing to
 install, and `index.html?demo=1` runs an auto-playing attract mode so the
@@ -72,9 +79,11 @@ unit-tested under Node with the built-in test runner — zero dependencies:
 
 ```bash
 node --test "tests/*.test.js"
-# 19 tests: scoring, combo multiplier, bug/coffee effects, Ctrl+C
-# ultimate, rank titles, arcade initials, board-clear combo, timer,
-# difficulty ramp, item weights, AABB collision, leaderboard, accuracy
+# 22 tests: scoring, combo multiplier, bug/coffee effects, Ctrl+C
+# ultimate, rank titles, arcade initials, board-clear combo + two-step
+# confirm guard, timer (incl. no coffee revive on the expiry frame),
+# difficulty ramp, item weights, AABB collision, leaderboard,
+# data-only accuracy, safe storage with blocked/throwing storage
 ```
 
 ## Project structure
