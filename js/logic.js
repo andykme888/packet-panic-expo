@@ -28,6 +28,8 @@
     comboPerMultiplier: 8,
     maxMultiplier: 5,
     leaderboardLimit: 10,
+    /** Stored names are truncated to this when a board is loaded. */
+    boardNameMaxLength: 12,
     /** Ctrl+C screen-clear ultimate: one charge per round. */
     ultimatesPerRound: 1,
     /** Arcade leaderboard names are 3-letter initials. */
@@ -343,12 +345,45 @@
   }
 
   /**
+   * Validate a leaderboard loaded from storage. The stored JSON is
+   * untrusted (older versions, manual edits, partial writes): rows that
+   * are not plain objects with a non-empty string name and a finite
+   * numeric score are dropped, names are trimmed/truncated and scores
+   * floored at 0, so rendering can never trip over a null or malformed
+   * row. Valid rows come back sorted by score, trimmed to the limit.
+   */
+  function sanitizeBoard(board, limit) {
+    var max = limit || CONFIG.leaderboardLimit;
+    if (!Array.isArray(board)) return [];
+    var rows = [];
+    board.forEach(function (row) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return;
+      if (typeof row.name !== 'string') return;
+      var name = row.name.trim().slice(0, CONFIG.boardNameMaxLength);
+      if (!name) return;
+      if (typeof row.score !== 'number' || !isFinite(row.score)) return;
+      var clean = { name: name, score: Math.max(0, Math.floor(row.score)) };
+      if (typeof row.date === 'string') clean.date = row.date.slice(0, 40);
+      rows.push(clean);
+    });
+    rows.sort(function (a, b) { return b.score - a.score; });
+    return rows.slice(0, max);
+  }
+
+  /**
    * Insert an entry into a leaderboard array (descending score, stable
-   * for ties) and trim it to the limit. Returns a new array.
+   * for ties) and trim it to the limit. Returns a new array. Existing
+   * rows are sanitized first; the entry itself is inserted as-is (the
+   * caller keeps a reference to find its rank), unless it is malformed,
+   * in which case only the sanitized board comes back.
    */
   function addScoreEntry(board, entry, limit) {
     var max = limit || CONFIG.leaderboardLimit;
-    var next = board.slice();
+    var next = sanitizeBoard(board, max);
+    if (!entry || typeof entry.name !== 'string' ||
+        typeof entry.score !== 'number' || !isFinite(entry.score)) {
+      return next;
+    }
     var index = next.findIndex(function (row) { return entry.score > row.score; });
     if (index === -1) index = next.length;
     next.splice(index, 0, entry);
@@ -375,6 +410,7 @@
     isGameOver: isGameOver,
     accuracy: accuracy,
     collides: collides,
+    sanitizeBoard: sanitizeBoard,
     addScoreEntry: addScoreEntry
   };
 });

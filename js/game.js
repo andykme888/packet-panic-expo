@@ -46,7 +46,9 @@
     rankTitle: document.getElementById('rank-title'),
     rankSubtitle: document.getElementById('rank-subtitle'),
     srStatus: document.getElementById('sr-status'),
-    adminConfirm: document.getElementById('admin-confirm')
+    adminConfirm: document.getElementById('admin-confirm'),
+    btnAdminClear: document.getElementById('btn-admin-clear'),
+    btnAdminCancel: document.getElementById('btn-admin-cancel')
   };
 
   /* JetBrains-flavoured palette (IDE dark + orange accent). */
@@ -188,7 +190,9 @@
     try {
       var raw = storage.get(BOARD_KEY);
       var board = raw ? JSON.parse(raw) : [];
-      return Array.isArray(board) ? board : [];
+      // Stored rows are untrusted: drop null/malformed rows and clamp
+      // name/score so renderBoard can access row.name/row.score safely.
+      return L.sanitizeBoard(board);
     } catch (e) { return []; }
   }
 
@@ -827,13 +831,33 @@
   // in between) or the on-screen confirm button; it auto-cancels in 5s.
   var boardClearGuard = L.createBoardClearGuard(5000);
   var boardClearTimer = null;
+  var adminReturnFocus = null; // element focused before the dialog opened
+
+  function adminConfirmOpen() {
+    return !els.adminConfirm.classList.contains('hidden');
+  }
+
+  function showAdminConfirm() {
+    if (adminConfirmOpen()) return;
+    adminReturnFocus = document.activeElement;
+    els.adminConfirm.classList.remove('hidden');
+    // alertdialog: move focus inside, onto the safe choice (Cancel).
+    els.btnAdminCancel.focus();
+  }
 
   function hideAdminConfirm() {
+    var wasOpen = adminConfirmOpen();
     els.adminConfirm.classList.add('hidden');
     if (boardClearTimer !== null) {
       window.clearTimeout(boardClearTimer);
       boardClearTimer = null;
     }
+    if (wasOpen && adminReturnFocus &&
+        document.contains(adminReturnFocus) &&
+        typeof adminReturnFocus.focus === 'function') {
+      adminReturnFocus.focus();
+    }
+    adminReturnFocus = null;
   }
 
   function cancelBoardClear() {
@@ -859,7 +883,7 @@
     if (result === 'clear') {
       confirmBoardClear();
     } else if (result === 'armed') {
-      els.adminConfirm.classList.remove('hidden');
+      showAdminConfirm();
       announce('Clear the booth leaderboard? Press J B X again or choose Clear board to confirm.');
       if (boardClearTimer !== null) window.clearTimeout(boardClearTimer);
       boardClearTimer = window.setTimeout(cancelBoardClear, 5000);
@@ -867,15 +891,38 @@
     // 'pending' = combo still held (key auto-repeat): never confirms.
   }
 
-  document.getElementById('btn-admin-clear').addEventListener('click', confirmBoardClear);
-  document.getElementById('btn-admin-cancel').addEventListener('click', cancelBoardClear);
+  els.btnAdminClear.addEventListener('click', confirmBoardClear);
+  els.btnAdminCancel.addEventListener('click', cancelBoardClear);
 
   document.addEventListener('keydown', function (e) {
+    keys[e.code] = true;
+    // While the admin alertdialog is open it owns the keyboard: Esc
+    // cancels, Tab cycles between its two buttons, J+B+X still confirms,
+    // and game shortcuts (Space/Enter start, P pause) stay inert so
+    // activating the focused button cannot also start a round.
+    if (adminConfirmOpen()) {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        cancelBoardClear();
+      } else if (e.code === 'Tab') {
+        e.preventDefault();
+        var next = document.activeElement === els.btnAdminCancel
+          ? els.btnAdminClear : els.btnAdminCancel;
+        if (e.shiftKey) {
+          next = document.activeElement === els.btnAdminClear
+            ? els.btnAdminCancel : els.btnAdminClear;
+        }
+        next.focus();
+      } else if (L.isBoardClearCombo(
+          Object.keys(keys).filter(function (k) { return keys[k]; }))) {
+        requestBoardClear();
+      }
+      return;
+    }
     if (['ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) !== -1 &&
         document.activeElement !== els.playerName) {
       e.preventDefault();
     }
-    keys[e.code] = true;
     // Hidden booth-admin combo: J+B+X arms the leaderboard wipe; a
     // second press (after releasing) or the confirm button clears it.
     if (document.activeElement !== els.playerName &&
