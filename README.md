@@ -101,20 +101,20 @@ packet-panic/
 ├── screenshots/        # menu + gameplay captures
 ├── docs/
 │   └── SUBMISSION_CHECKLIST.md
-└── .idea/              # JetBrains WebStorm project files
+└── .idea/              # PyCharm Professional (JetBrains) project files
 ```
 
 ## Built with JetBrains tools
 
-This project was developed in **JetBrains WebStorm** (see the committed
-`.idea/` project configuration — open the folder in WebStorm and it loads as
+This project was developed in **PyCharm Professional (JetBrains)** (see the committed
+`.idea/` project configuration — open the folder in PyCharm Professional and it loads as
 a ready-to-run web project):
 
-- **WebStorm** for editing, with its built-in inspections catching unused
+- **PyCharm Professional** for editing, with its built-in inspections catching unused
   variables and implicit globals while the game loop was written.
-- **WebStorm's integrated Node.js test runner** to run and debug the
+- **PyCharm Professional's integrated Node.js test runner** to run and debug the
   `node:test` suite for `js/logic.js` without leaving the IDE.
-- **WebStorm's built-in web server / JavaScript debugger** to launch the
+- **PyCharm Professional's built-in web server / JavaScript debugger** to launch the
   game in Chrome and step through the spawn/collision code with breakpoints.
 - **JetBrains AI Assistant** inside the IDE for code completion and for
   reviewing the difficulty-curve formulas (see `AI_SHOWCASE.md`).

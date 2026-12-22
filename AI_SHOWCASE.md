@@ -7,7 +7,7 @@ verified before it shipped.*
 ## The one-sentence version
 
 A human designed the booth experience and owned every gameplay decision; AI
-(JetBrains AI Assistant inside WebStorm, plus an AI pair-programming agent)
+(JetBrains AI Assistant inside PyCharm Professional, plus an AI pair-programming agent)
 accelerated implementation, test writing and tuning — and nothing AI produced
 was trusted until a unit test or a screenshot proved it.
 
@@ -34,7 +34,7 @@ that discussion.
 ### 3. Implementation — AI-written, IDE-inspected
 The Canvas renderer, particle system, synthesized Web Audio sounds and
 input handling were drafted with AI assistance inside **JetBrains
-WebStorm**, whose inspections flagged unused variables and missing
+PyCharm Professional**, whose inspections flagged unused variables and missing
 `'use strict'` issues in real time. JetBrains AI Assistant completions
 were most useful for repetitive drawing code (bug legs, server-rack
 lights) and least useful for game feel — catch-box size, catcher speed
