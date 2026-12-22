@@ -292,3 +292,51 @@ test('board-clear guard needs a released second press within 5s', () => {
   assert.equal(g.isArmed(16003), false);
   assert.equal(g.press(17000), 'armed');
 });
+
+test('sanitizeBoard drops malformed stored rows and clamps the rest', () => {
+  const dirty = [
+    null,
+    undefined,
+    'AAA',
+    42,
+    ['AAA', 100],
+    { score: 100 },                    // missing name
+    { name: 42, score: 100 },          // name not a string
+    { name: '   ', score: 100 },       // blank name
+    { name: 'NAN', score: NaN },
+    { name: 'INF', score: Infinity },
+    { name: 'STR', score: '900' },     // score not a number
+    { name: 'NOPE' },                  // missing score
+    { name: '  ACE  ', score: 300.9, date: '2026-12-22' },
+    { name: 'VERYLONGNAMEEXCEEDS', score: 500 },
+    { name: 'NEG', score: -50 },
+    { name: 'BOB', score: 200, date: 12345 }
+  ];
+  const board = L.sanitizeBoard(dirty);
+  assert.deepEqual(board.map((r) => r.name),
+    ['VERYLONGNAME', 'ACE', 'BOB', 'NEG']);
+  assert.deepEqual(board.map((r) => r.score), [500, 300, 200, 0]);
+  assert.equal(board[1].date, '2026-12-22', 'string date kept');
+  assert.equal(board[2].date, undefined, 'non-string date dropped');
+  // Non-array storage content is an empty board, never a crash.
+  assert.deepEqual(L.sanitizeBoard(null), []);
+  assert.deepEqual(L.sanitizeBoard('board'), []);
+  assert.deepEqual(L.sanitizeBoard({ name: 'ACE', score: 1 }), []);
+  // Limit applies after sorting.
+  assert.equal(L.sanitizeBoard(dirty, 2).length, 2);
+  assert.equal(L.sanitizeBoard(dirty, 2)[0].score, 500);
+});
+
+test('addScoreEntry survives a corrupt stored board', () => {
+  const entry = { name: 'YOU', score: 250 };
+  const board = L.addScoreEntry(
+    [null, { name: 'ACE', score: 300 }, { name: 'BAD', score: NaN }, 'junk'],
+    entry
+  );
+  assert.deepEqual(board.map((r) => r.name), ['ACE', 'YOU']);
+  assert.equal(board.indexOf(entry), 1, 'entry reference kept for rank lookup');
+  // A malformed entry inserts nothing but still returns a clean board.
+  const clean = L.addScoreEntry([{ name: 'ACE', score: 300 }, null],
+    { name: 'YOU', score: NaN });
+  assert.deepEqual(clean, [{ name: 'ACE', score: 300 }]);
+});
